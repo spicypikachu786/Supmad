@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Supmad</title>
+<meta name="claude:search" content="A rapid memory card game. Playing cards flash face up, turn over, and you tap where the named card was. Has four difficulty levels, streaks and scores.">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;color-scheme:dark;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--ink:#f4f7f5;--soft:#a9c4ba;--hi:#ffd447;--panel:#00000038}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 30%,#17705a,#0a3329 75%) #0a3329;color:var(--ink);font:500 1rem 'Fredoka',system-ui,sans-serif}
+main{max-width:520px;margin:auto;padding:20px 14px 32px;text-align:center}
+h1{margin:0 0 16px;font-size:2.2rem;font-weight:700}
+.row{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:4px;background:var(--panel);border-radius:14px}
+button{font:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--hi);outline-offset:2px}
+.lv{background:none;border:0;border-radius:10px;color:var(--soft);padding:10px 0;font-size:.95rem}
+.lv[aria-pressed="true"]{background:var(--ink);color:#0a3329;font-weight:700}
+.timer{display:flex;align-items:center;gap:12px;margin:14px 4px;color:var(--soft);font-size:.95rem}
+.timer b{color:var(--ink);min-width:2ch}
+input{flex:1;min-width:0;accent-color:var(--hi)}
+#stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#stats div{background:var(--panel);border-radius:12px;padding:8px;color:var(--soft);font-size:.85rem}
+#stats b{display:block;color:var(--ink);font-size:1.4rem}
+#msg{font-size:1.3rem;font-weight:700;min-height:3.4em;display:flex;align-items:center;justify-content:center}
+#bar{height:5px;border-radius:5px;background:var(--panel);overflow:hidden;margin-bottom:14px}
+#bar i{display:block;height:100%;width:0;background:var(--hi)}
+#grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;max-width:360px;margin:auto}
+#grid.big{grid-template-columns:repeat(7,1fr);gap:5px;max-width:none}
+#go{display:block;width:100%;margin-top:20px;border:0;border-radius:14px;padding:14px;background:var(--hi);color:#2b2200;font-size:1.2rem;font-weight:700}
+button:disabled,input:disabled{cursor:default}
+#go:disabled,.lv:disabled,input:disabled{opacity:.4}
+.card{aspect-ratio:5/7;border:0;padding:0;background:none;perspective:500px;container-type:inline-size;min-width:0}
+.in{display:block;position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .25s}
+.f,.b{position:absolute;inset:0;border-radius:10cqw;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 3px 8px #0006}
+.b{background:#3457d5;border:6cqw solid #fff}
+.b::after{content:"♠";position:absolute;inset:0;display:grid;place-items:center;font-size:40cqw;color:#ffffffb0}
+.f{background:#fff;color:#17212b;transform:rotateY(180deg);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:40cqw;font-weight:700;line-height:1.05}
+.f.r{color:#d9660a}
+.up .in{transform:rotateY(180deg)}
+.win .f{background:#d5f8df;box-shadow:0 0 0 3px #3ddc84}
+.lose .f{background:#ffe3c2;box-shadow:0 0 0 3px #ff9f1c}
+@media(prefers-reduced-motion:reduce){.in{transition:none}}
+body{background:radial-gradient(circle at 50% 0,#2b2140,#0b0910 70%) #0b0910}
+main{max-width:600px}
+[data-view=menu] :is(#back,.timer,#stats,#table,#go){display:none}
+[data-view=table] :is(#levels,#pick){display:none}
+[data-view=menu] .row{grid-template-columns:1fr;background:none;gap:10px;max-width:300px;margin:auto}
+[data-view=menu] .lv{background:radial-gradient(#1c8a63,#0d5a41);border:3px solid #d4a94a;border-radius:999px;color:#fff;font-size:1.3rem;padding:14px}
+#pick{color:var(--soft)}
+#back{background:none;border:0;color:var(--soft);padding:6px 10px}
+#table{margin-top:12px;padding:12px 12px 28px;border:14px solid #5a3018;border-radius:70px;background:radial-gradient(ellipse at center,#1d8b62,#0b5038);box-shadow:0 0 0 3px #d4a94a,inset 0 0 0 2px #d4a94a,inset 0 0 30px #0009,0 16px 30px #000a}
+@media(max-width:420px){#table{border-width:9px;border-radius:40px;padding:10px 7px 18px}}
+#hero{display:none}
+[data-view=menu] h1{font-size:clamp(3.6rem,19vw,6rem);line-height:1;margin:6px 0;color:#ffd447;-webkit-text-stroke:2px #5a2d00;text-shadow:0 4px 0 #c77700,0 8px 0 #7a4300,0 0 30px #ffb00088;transform:rotate(-4deg)}
+[data-view=menu] #hero{display:flex;justify-content:center;height:120px;margin-top:18px}
+#hero i{width:66px;height:94px;margin:0 -9px;border-radius:9px;background:#fff;color:#17212b;font:700 1.7rem/94px 'Fredoka',sans-serif;box-shadow:0 6px 14px #000a;transform:rotate(var(--r)) translateY(var(--y));animation:bob 2.4s ease-in-out infinite alternate}
+#hero i:nth-child(even){color:#d9660a;animation-delay:-1.2s}
+@keyframes bob{to{transform:rotate(var(--r)) translateY(calc(var(--y) - 9px))}}
+[data-view=menu] .row{grid-template-columns:1fr 1fr;gap:14px;max-width:360px}
+[data-view=menu] .lv{border:0;border-radius:18px;padding:14px 6px;font-weight:700;font-size:1.4rem;color:#fff;background:var(--c);box-shadow:0 7px 0 #0008,inset 0 3px 0 #fff5;transition:transform .1s}
+[data-view=menu] .lv small{display:block;font-size:.8rem;font-weight:500}
+[data-view=menu] .lv:active{transform:translateY(5px);box-shadow:0 2px 0 #0008}
+.lv:nth-child(1){--c:#1f9d68}.lv:nth-child(2){--c:#2776d9}.lv:nth-child(3){--c:#8a4bd6}.lv:nth-child(4){--c:#d9660a}
+[data-view=menu] .lv:nth-child(5){grid-column:1/-1;background:linear-gradient(90deg,#14101f,#4b2a7a,#14101f);border:2px solid #ffd447;color:#ffd447}
+@media(prefers-reduced-motion:reduce){#hero i{animation:none}}
+[data-view=menu] .lv:nth-child(6){grid-column:1/-1;background:#ffd447;color:#2b2200}
+#msg{white-space:pre-line}
+[data-view=table] #back{display:block;position:sticky;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:5;margin:0 0 12px;padding:10px 20px;border:2px solid #d4a94a;border-radius:999px;background:#171020;color:#fff;font-weight:700;font-size:1.05rem}
+</style>
+</head>
+<body data-view="menu">
+<main>
+<h1>Supmad</h1>
+<button id="back">← Back</button>
+<div id="hero" aria-hidden="true"><i style="--r:-18deg;--y:14px">A♠</i><i style="--r:-6deg;--y:2px">K♥</i><i style="--r:6deg;--y:2px">Q♣</i><i style="--r:18deg;--y:14px">J♦</i></div>
+<p id="pick">Choose your table</p>
+<div class="row" id="levels"></div>
+<label class="timer">Memorise time: <b id="secs">4</b> s<input type="range" id="time" min="1" max="60" value="4"></label>
+<div id="stats" aria-live="polite"></div>
+<div id="table">
+<div id="msg" aria-live="polite">Pick a level and press Deal.</div>
+<div id="bar"><i></i></div>
+<div id="grid"></div>
+</div>
+<button id="go">Deal</button>
+</main>
+<script>
+const L={Easy:[4,4000],Medium:[8,4000],Hard:[12,3000],Insane:[26,3000],Abyss:[52,30000],Daily:[8,5000]};
+const $=id=>document.getElementById(id);
+let level='Easy',score=0,streak=0,best=0,cards=[],target,picking=false,queue=[],misses=0;
+try{best=+localStorage.getItem('bestRounds')||0}catch(e){}
+function stats(){$('stats').innerHTML=`<div>Score<b>${score}</b></div><div>Streak<b>${streak}</b></div><div>Best streak<b>${best}</b></div>`}
+// put your public link here once the game is online
+const LINK='';
+const now=new Date(),day=Math.round((Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())-Date.UTC(2026,11,22))/864e5)+1;
+let seeded=null,saved=null,run=0;
+try{saved=JSON.parse(localStorage.getItem('supmadDaily8'))}catch(e){}
+function mulberry(a){return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function keep(){try{localStorage.setItem('supmadDaily8',JSON.stringify(saved))}catch(e){}}
+function result(){const m=saved.marks;return `Supmad #${saved.day}  ${m.filter(x=>x==='🟩').length}/8\n${m.join('')}`}
+function showResult(){$('msg').textContent=result();$('go').textContent='Share result';$('go').disabled=false}
+function share(){const t=result()+(LINK?'\n'+LINK:'');navigator.clipboard.writeText(t).then(()=>$('go').textContent='Copied!').catch(()=>$('go').textContent='Press and hold the result to copy')}
+function rand(n){if(seeded)return seeded()*n|0;const u=new Uint32Array(1),max=4294967296-4294967296%n;do crypto.getRandomValues(u);while(u[0]>=max);return u[0]%n}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=rand(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
+function lock(v){document.querySelectorAll('.lv,#go,#time').forEach(b=>b.disabled=v)}
+function deal(up){
+  const deck=[];
+  for(const s of '♠♥♦♣')for(const r of ['A','2','3','4','5','6','7','8','9','10','J','Q','K'])deck.push({r,s});
+  cards=shuffle(deck).slice(0,L[level][0]);
+  $('grid').innerHTML='';
+  $('grid').classList.toggle('big',cards.length>16);
+  cards.forEach((c,i)=>{
+    const b=document.createElement('button');
+    b.className='card';b.setAttribute('aria-label','Card '+(i+1));
+    b.innerHTML=`<span class="in"><span class="b"></span><span class="f ${'♥♦'.includes(c.s)?'r':''}">${up?`<span>${c.r}</span><span>${c.s}</span>`:''}</span></span>`;
+    b.onclick=()=>pick(i);
+    $('grid').append(b);
+  });
+}
+function fill(){[...$('grid').children].forEach((b,i)=>b.querySelector('.f').innerHTML=`<span>${cards[i].r}</span><span>${cards[i].s}</span>`)}
+function play(){
+  const daily=level==='Daily';
+  if(daily&&saved&&saved.day===day){share();return}
+  seeded=daily?mulberry(day*7919):null;
+  if(daily){saved={day,marks:Array(8).fill('⬛')};keep()}
+  const id=++run;
+  lock(true);picking=false;deal(false);fill();
+  const t=daily?L.Daily[1]:$('time').value*1000,els=[...$('grid').children],bar=$('bar').firstChild;
+  $('msg').textContent='Memorise the cards!';
+  setTimeout(()=>{
+    if(id!==run)return;
+    els.forEach(e=>e.classList.add('up'));
+    bar.animate([{width:'100%'},{width:'0%'}],{duration:t,easing:'linear'});
+  },100);
+  setTimeout(()=>{
+    els.forEach(e=>{e.classList.remove('up')});
+    setTimeout(()=>{
+      if(id!==run)return;
+      queue=shuffle([...cards.keys()]);misses=0;
+      document.querySelectorAll('.lv,#back').forEach(x=>x.disabled=false);
+      ask();
+    },300);
+  },t+100);
+}
+function ask(){
+  target=queue[0];
+  const c=cards[target];
+  $('msg').textContent=`Where was the ${c.r}${c.s}?`;
+  picking=true;
+}
+function pick(i){
+  const e=$('grid').children[i];
+  if(!picking||e.classList.contains('up'))return;
+  picking=false;
+  if(i===target){
+    e.classList.add('up','win');
+    if(level==='Daily'){const k=8-queue.length;if(saved.marks[k]==='⬛')saved.marks[k]='🟩';keep()}
+    queue.shift();score+=10;
+    if(!queue.length&&!misses&&level!=='Daily'){streak++;best=Math.max(best,streak);try{localStorage.setItem('bestRounds',best)}catch(x){}}
+    stats();
+    if(queue.length)ask();
+    else if(level==='Daily'){lock(false);showResult()}
+    else{lock(false);$('go').textContent='Next round';$('msg').textContent=misses?`Round lost. Wrong guesses: ${misses}`:'You win the round!'}
+  }else{
+    misses++;streak=0;stats();
+    if(level==='Daily'){saved.marks[8-queue.length]='🟨';keep()}
+    e.classList.add('up','lose');
+    $('msg').textContent='Not that one, try again.';
+    setTimeout(()=>{if(!e.isConnected)return;e.classList.remove('up','lose');ask()},800);
+  }
+}
+Object.keys(L).forEach(n=>{
+  const b=document.createElement('button');
+  b.className='lv';b.innerHTML=`${n}<small>${n==='Daily'?'one try a day':L[n][0]+' cards'}</small>`;b.setAttribute('aria-pressed',n===level);
+  b.onclick=()=>{
+    document.body.dataset.view='table';scrollTo(0,0);
+    level=n;seeded=null;picking=false;lock(false);score=0;streak=0;stats();deal(false);
+    document.querySelectorAll('.lv').forEach(x=>x.setAttribute('aria-pressed',x===b));
+    $('time').max=n==='Easy'?10:n==='Medium'?30:60;
+    $('time').value=$('secs').textContent=L[n][1]/1000;
+    $('msg').textContent=`${L[n][0]} cards. Set your time and press Deal.`;
+    $('go').textContent='Deal';
+    document.querySelector('.timer').style.display=n==='Daily'?'none':'';
+    if(n==='Daily'){
+      if(saved&&saved.day===day)showResult();
+      else $('msg').textContent=`Daily #${day}: 8 cards, 5 seconds, one try.`;
+    }
+  };
+  $('levels').append(b);
+});
+$('go').onclick=play;
+$('back').onclick=()=>{run++;$('bar').firstChild.getAnimations().forEach(a=>a.cancel());picking=false;lock(false);document.body.dataset.view='menu'};
+$('time').oninput=()=>$('secs').textContent=$('time').value;
+stats();deal(false);
+</script>
+</body>
+</html>
